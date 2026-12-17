@@ -1,5 +1,6 @@
 /**
- * Capa generativa única (Canvas 2D): ascuas, humo, ceniza y "forja" de texto.
+ * Capa generativa única (Canvas 2D): polvo dorado en la luz (parte íntima),
+ * ascuas, humo, ceniza y "forja" (hilo que viaja hasta dibujar algo).
  * - Basado en tiempo (funciona igual a 30 fps en modo ahorro).
  * - Calidad adaptativa: si los frames se alargan, baja resolución y partículas.
  * - Sin canvas → la experiencia sigue siendo completa (solo CSS).
@@ -7,6 +8,7 @@
 type Ember = { x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; ph: number }
 type Puff = { x: number; y: number; vx: number; vy: number; age: number; life: number; r: number; a: number }
 type Ash = { x: number; y: number; vx: number; vy: number; age: number; life: number; s: number }
+type Mota = { x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; ph: number }
 type Forged = { sx: number; sy: number; tx: number; ty: number; delay: number; dur: number; size: number; ph: number }
 
 function sprite(size: number, stops: [number, string][]) {
@@ -31,6 +33,10 @@ export class Fx {
   private embers: Ember[] = []
   private puffs: Puff[] = []
   private ash: Ash[] = []
+  private motas: Mota[] = []
+  private polvo = 0
+  private polvoTarget = 0
+  private motaAcc = 0
   private forged: Forged[] = []
   private forgeT = 0
   private forgeAlpha = 0
@@ -51,6 +57,7 @@ export class Fx {
   private sprDeep!: HTMLCanvasElement
   private sprSmoke!: HTMLCanvasElement
   private sprOro!: HTMLCanvasElement
+  private sprPolvo!: HTMLCanvasElement
   private forgeOro = false
   private running = false
   private reduced: boolean
@@ -94,6 +101,12 @@ export class Fx {
       [0.28, 'rgba(236,197,129,0.85)'],
       [0.65, 'rgba(207,163,94,0.25)'],
       [1, 'rgba(143,103,48,0)'],
+    ])
+    // polvo en la luz: dorado pálido, sin el naranja de las ascuas
+    this.sprPolvo = sprite(32, [
+      [0, 'rgba(255,244,214,0.95)'],
+      [0.35, 'rgba(240,212,160,0.4)'],
+      [1, 'rgba(210,175,120,0)'],
     ])
     this.sprSmoke = sprite(128, [
       [0, 'rgba(150,138,124,0.55)'],
@@ -165,6 +178,11 @@ export class Fx {
     this.fireTarget = Math.max(0, Math.min(1.4, v))
   }
 
+  /** Polvo dorado flotando en la luz de la tarde 0..1. */
+  setPolvo(v: number) {
+    this.polvoTarget = Math.max(0, Math.min(1, v))
+  }
+
   setSmoke(v: number) {
     this.smokeTarget = Math.max(0, Math.min(1, v))
   }
@@ -210,16 +228,19 @@ export class Fx {
    * Forja: las ascuas viajan hasta dibujar un texto.
    * `points` en coordenadas CSS del escenario.
    */
-  forge(points: { x: number; y: number }[], seconds = 2.2, oro = false) {
+  forge(points: { x: number; y: number }[], seconds = 2.2, oro = false, desde?: { x: number; y: number; w: number; h: number }) {
     if (!this.g) return
     this.forgeOro = oro
     const n = points.length
     const { w, h } = this
     this.forged = points.map((p, i) => {
       const fromBottom = Math.random() < 0.75
+      // si se indica una zona (p. ej. una foto que se desvanece), el hilo sale de ahí
+      const sx = desde ? desde.x + Math.random() * desde.w : fromBottom ? w * 0.5 + (Math.random() - 0.5) * w * 1.3 : Math.random() * w
+      const sy = desde ? desde.y + Math.random() * desde.h : fromBottom ? h + 20 + Math.random() * 120 : -20 - Math.random() * 60
       return {
-        sx: fromBottom ? w * 0.5 + (Math.random() - 0.5) * w * 1.3 : Math.random() * w,
-        sy: fromBottom ? h + 20 + Math.random() * 120 : -20 - Math.random() * 60,
+        sx,
+        sy,
         tx: p.x,
         ty: p.y,
         delay: (i / n) * seconds * 0.35 + Math.random() * seconds * 0.25,
@@ -330,6 +351,33 @@ export class Fx {
       if (p.age > p.life) this.puffs.splice(i, 1)
     }
 
+    // polvo en la luz: motas lentas que suben en diagonal y titilan
+    this.polvo += (this.polvoTarget - this.polvo) * Math.min(1, dt * 1.2)
+    const maxMotas = Math.round(this.polvo * (this.reduced ? 18 : 55))
+    this.motaAcc += this.polvo * (this.reduced ? 4 : 12) * dt
+    while (this.motaAcc > 1 && this.motas.length < maxMotas) {
+      this.motaAcc -= 1
+      this.motas.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: 3 + Math.random() * 7,
+        vy: -(2 + Math.random() * 8),
+        age: 0,
+        life: 6 + Math.random() * 8,
+        size: 0.6 + Math.random() * 1.6,
+        ph: Math.random() * 6,
+      })
+    }
+    if (this.motaAcc > 1) this.motaAcc = 1
+    for (let i = this.motas.length - 1; i >= 0; i--) {
+      const m = this.motas[i]
+      m.age += dt
+      m.ph += dt
+      m.x += (m.vx + Math.sin(m.ph * 0.7) * 4) * dt
+      m.y += m.vy * dt
+      if (m.age > m.life || m.x > w + 10 || m.y < -10) this.motas.splice(i, 1)
+    }
+
     for (let i = this.ash.length - 1; i >= 0; i--) {
       const a = this.ash[i]
       a.age += dt
@@ -375,8 +423,16 @@ export class Fx {
       g.fillRect(a.x, a.y, a.s, a.s)
     }
 
-    // ascuas (aditivo)
+    // ascuas y polvo (aditivo)
     g.globalCompositeOperation = 'lighter'
+    for (const m of this.motas) {
+      const k = m.age / m.life
+      const a = Math.sin(Math.PI * k) * (0.35 + Math.sin(m.ph * 2.3) * 0.2) * Math.min(1, this.polvo * 1.5)
+      if (a <= 0.01) continue
+      const s = m.size * 6
+      g.globalAlpha = a
+      g.drawImage(this.sprPolvo, m.x - s / 2, m.y - s / 2, s, s)
+    }
     for (const e of this.embers) {
       const k = e.age / e.life
       const fl = 0.75 + Math.sin(e.ph * 4) * 0.25

@@ -16,6 +16,10 @@ const TYPES = {
   '.woff': 'font/woff',
   '.txt': 'text/plain; charset=utf-8',
   '.json': 'application/json',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
+  '.mp4': 'video/mp4',
+  '.m4a': 'audio/mp4',
 }
 
 http
@@ -40,7 +44,16 @@ http
         res.writeHead(404)
         return res.end('404')
       }
-      res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' })
+      const type = TYPES[path.extname(file)] || 'application/octet-stream'
+      // WebKit pide los vídeos por rangos (como GitHub Pages, que los admite)
+      const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '')
+      if (m) {
+        const start = m[1] ? Number(m[1]) : Math.max(0, buf.length - Number(m[2]))
+        const end = m[1] && m[2] ? Math.min(Number(m[2]), buf.length - 1) : buf.length - 1
+        res.writeHead(206, { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${buf.length}`, 'Content-Length': end - start + 1, 'Accept-Ranges': 'bytes' })
+        return res.end(buf.subarray(start, end + 1))
+      }
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'Accept-Ranges': 'bytes' })
       res.end(buf)
     })
   })

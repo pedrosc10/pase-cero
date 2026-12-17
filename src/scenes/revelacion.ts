@@ -70,8 +70,11 @@ export const revelacion: Scene = {
     gsap.set(final, { opacity: 0 })
     gsap.set(negro, { opacity: 0 })
     gsap.set(el.querySelectorAll('.rn-brillo'), { opacity: 0 })
+    // vuelve la brasa (el regalo es un asador): fuera la luz de tarde y la música
+    fx.setPolvo(0)
     fx.setFire(0.2)
     fx.setSmoke(0.35)
+    audio.musicaNivel(0, 1.2)
     audio.fire(0.15)
     audio.drumroll()
     audio.riser(4.8)

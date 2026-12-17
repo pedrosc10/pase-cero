@@ -12,3 +12,9 @@ playwright-report
 /*.png
 /*.heic
 /*.HEIC
+
+# Originales privados (fotos, audio, vídeo): solo se suben las versiones optimizadas de src/assets/
+/assets-fuente/*
+!/assets-fuente/emblema-jardin.svg
+!/assets-fuente/emblema-jardin-trazos.svg
+!/assets-fuente/jardin-bordado.jpg

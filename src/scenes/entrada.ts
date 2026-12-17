@@ -1,6 +1,6 @@
 import { gsap } from 'gsap'
 import { config } from '../config'
-import { isIOS } from '../core/dom'
+import { isIOS, md } from '../core/dom'
 import { hold } from '../core/hold'
 import { session } from '../core/session'
 import { store } from '../core/storage'
@@ -21,11 +21,14 @@ export const entrada: Scene = {
       return `<circle class="d" cx="${(100 + Math.cos(a) * r).toFixed(2)}" cy="${(100 + Math.sin(a) * r).toFixed(2)}" r="2.6"/>`
     }).join('')
 
-    const showSilence = isIOS() && !audio.sessionPlayback
+    // En iOS siempre: aunque pidamos la sesión de "reproducción" (que ignora el interruptor),
+    // el aviso no estorba y cubre los casos en que el sistema no la respete.
+    const showSilence = isIOS()
     el.innerHTML = `
       <div class="ent-huella" aria-hidden="true"></div>
       <div class="ent-centro">
         <h1 class="ent-titulo"><span class="ln"><span>${c.titulo}</span></span></h1>
+        ${c.guasa ? `<p class="ent-guasa"><em>${md(c.guasa)}</em></p>` : ''}
         <button class="ent-anillo" type="button" aria-label="${c.instruccion}" data-autofocus data-testid="encender">
           <span class="ent-nucleo" aria-hidden="true"></span>
           <svg viewBox="0 0 200 200" aria-hidden="true">
@@ -71,11 +74,12 @@ export const entrada: Scene = {
     const intro = ctx.tl({ delay: 0.15 })
     intro
       .from(el.querySelector('.ent-titulo .ln > span'), { yPercent: 110, duration: 1.2, ease: 'expo.out' })
-      .from(ring, { opacity: 0, scale: 0.85, duration: 1, ease: 'power3.out' }, '-=0.7')
+      .from(el.querySelector('.ent-guasa'), { opacity: 0, y: 6, duration: 1 }, '-=0.5')
+      .from(ring, { opacity: 0, scale: 0.85, duration: 1, ease: 'power3.out' }, '-=0.5')
       .from([el.querySelector('.ent-instr'), el.querySelector('.ent-pie')], { opacity: 0, y: 8, duration: 0.8, stagger: 0.15 }, '-=0.5')
 
     const saved = session.saved
-    const canResume = !!saved && !['entrada', 'sala'].includes(saved)
+    const canResume = !!saved && !['entrada', 'reyes'].includes(saved)
 
     const H = hold(ring, {
       duration: 1.7,
@@ -102,8 +106,10 @@ export const entrada: Scene = {
         ring.classList.remove('pulsando')
         ring.classList.add('encendido')
         audio.ignite()
-        audio.fire(0.35, 1.5)
-        fx.setFire(0.55)
+        audio.fire(0.2, 1.5)
+        audio.musicaNivel(0.6, 4, 0.4)
+        fx.setFire(0.3)
+        fx.setPolvo(0.4)
         const rr = ctx.rectOf(ring)
         fx.burst(rr.x + rr.width / 2, rr.y + rr.height / 2, 70, 1.3)
         ctx.flash(0.55, 0.9)

@@ -1,7 +1,12 @@
 /**
- * Motor de sonido 100 % sintetizado con Web Audio API.
- * No hay ni un archivo de audio: todo se genera en tiempo real
- * (ruido filtrado, osciladores y envolventes) → sin derechos de autor.
+ * Motor de sonido con Web Audio API.
+ * Música y efectos 100 % sintetizados en tiempo real (ruido filtrado,
+ * osciladores y envolventes) → sin derechos de terceros.
+ * El único archivo de audio es la voz real de la abuela, que va por su
+ * propio canal: cuando suena, todo lo demás baja (ducking).
+ *
+ * Cadena:  efectos/música → compresor → ambiente (ducking) → master → salida
+ *          voz ─────────────────────────────────────────────→ master
  */
 import { store } from './storage'
 
@@ -20,8 +25,11 @@ export class AudioEngine {
   private crackleTimer = 0
   private fireLevel = 0
   private scratchGain: GainNode | null = null
-  private padNodes: { stop: (t: number) => void } | null = null
   private rollStop: (() => void) | null = null
+  private amb!: GainNode
+  private musica: Musica | null = null
+  private vozDatos: Promise<ArrayBuffer | null> | null = null
+  private vozBuf: Promise<AudioBuffer | null> | null = null
   muted = store.get('muted') === '1'
   /** true si podemos forzar el modo "reproducción" (ignora el interruptor de silencio). */
   readonly sessionPlayback: boolean
@@ -80,7 +88,8 @@ export class AudioEngine {
     this.comp.ratio.value = 4
     this.master = c.createGain()
     this.master.gain.value = this.muted ? 0 : 0.9
-    this.comp.connect(this.master).connect(c.destination)
+    this.amb = c.createGain()
+    this.comp.connect(this.amb).connect(this.master).connect(c.destination)
 
     // ruido blanco y marrón (2 s)
     const len = c.sampleRate * 2
@@ -219,6 +228,100 @@ export class AudioEngine {
     })
   }
 
+  /** Aire suave (transiciones lentas): ruido grave que pasa. */
+  aire() {
+    if (!this.ok()) return
+    const t = this.now()
+    this.noise(t, 1.3, { type: 'bandpass', f: 380, f2: 900, q: 0.6, gain: 0.07, attack: 0.5, wet: 0.5, brown: true })
+  }
+
+  /** Burbuja de mensaje que llega. */
+  pop() {
+    if (!this.ok()) return
+    const t = this.now()
+    this.tone(t, 0.16, { f: 620, f2: 980, gain: 0.12, attack: 0.004, wet: 0.2 })
+    this.tone(t + 0.07, 0.22, { f: 1240, gain: 0.05, attack: 0.004, wet: 0.3 })
+  }
+
+  /** Remate de guasa en las stories: una nota limpia y corta. */
+  acento() {
+    if (!this.ok()) return
+    this.musica?.nota(this.now(), 74 + (Math.random() < 0.5 ? 0 : 5), 0.11)
+  }
+
+  // ───────────── Música ─────────────
+  /**
+   * Fondo musical sintetizado: acordes lentos (Re mayor, cálido) y notas
+   * sueltas de piano suave. `nivel` 0..1 (0 = se apaga con fundido).
+   */
+  musicaNivel(nivel: number, ramp = 2.5, brillo = 0.5) {
+    if (!this.ok()) return
+    if (!this.musica) {
+      if (nivel <= 0) return
+      this.musica = new Musica(this.ctx!, this.comp, this.verbSend)
+    }
+    this.musica.nivel(nivel, ramp, brillo)
+  }
+
+  /** Baja todo lo que no es la voz (ducking). 1 = normal. */
+  duck(nivel: number, ramp = 0.5) {
+    if (!this.ok()) return
+    const t = this.ctx!.currentTime
+    this.amb.gain.cancelScheduledValues(t)
+    this.amb.gain.setValueAtTime(this.amb.gain.value, t)
+    this.amb.gain.linearRampToValueAtTime(Math.max(0.0001, nivel), t + ramp)
+  }
+
+  // ───────────── Voz de la abuela ─────────────
+  /** Descarga el audio pronto (sin reproducirlo). No necesita gesto. */
+  precargarVoz(url: string | null) {
+    if (!url || this.vozDatos) return
+    this.vozDatos = fetch(url)
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .catch(() => null)
+  }
+
+  /** Decodifica la voz (cuando ya hay contexto de audio). */
+  voz(): Promise<AudioBuffer | null> {
+    if (!this.ctx || !this.vozDatos) return Promise.resolve(null)
+    const c = this.ctx
+    return (this.vozBuf ??= this.vozDatos.then((d) =>
+      d
+        ? new Promise<AudioBuffer | null>((res) => {
+            try {
+              // forma con callbacks: la única que aceptan los Safari antiguos
+              const p = c.decodeAudioData(d.slice(0), (b) => res(b), () => res(null))
+              ;(p as Promise<AudioBuffer> | undefined)?.catch?.(() => res(null))
+            } catch {
+              res(null)
+            }
+          })
+        : null,
+    ))
+  }
+
+  /**
+   * Reproduce la voz con el resto bajado. Devuelve en cuántos segundos empieza
+   * a sonar (tras bajar el resto), o -1 si no ha podido sonar.
+   */
+  reproducirVoz(buf: AudioBuffer, ducking = 0.16): number {
+    if (!this.ok()) return -1
+    const c = this.ctx!
+    const t = c.currentTime + 0.05
+    this.duck(ducking, 0.6)
+    const src = c.createBufferSource()
+    src.buffer = buf
+    const g = c.createGain()
+    g.gain.value = 1
+    src.connect(g).connect(this.master)
+    // un poco de sala para que no suene "pegada"
+    const w = c.createGain()
+    w.gain.value = 0.12
+    g.connect(w).connect(this.verbSend)
+    src.start(t + VOZ_RETARDO)
+    return VOZ_RETARDO + 0.05
+  }
+
   // ───────────── Efectos puntuales ─────────────
   ignite() {
     if (!this.ok()) return
@@ -232,13 +335,6 @@ export class AudioEngine {
     if (!this.ok()) return
     const t = this.now()
     this.noise(t, 0.7, { type: 'bandpass', f: up ? 300 : 2200, f2: up ? 2600 : 260, q: 0.9, gain: 0.32, attack: 0.18, wet: 0.3 })
-  }
-
-  tick() {
-    if (!this.ok()) return
-    const t = this.now()
-    this.noise(t, 0.025, { type: 'highpass', f: 3200, gain: 0.16, attack: 0.001, wet: 0.05 })
-    this.tone(t, 0.04, { type: 'square', f: 1900 + Math.random() * 200, gain: 0.025, wet: 0 })
   }
 
   key() {
@@ -258,7 +354,7 @@ export class AudioEngine {
   yes() {
     if (!this.ok()) return
     const t = this.now()
-    ;[392, 523.25, 659.25].forEach((f, i) => this.tone(t + i * 0.07, 0.9, { type: 'triangle', f, gain: 0.12, wet: 0.45 }))
+    ;[293.66, 440, 587.33, 739.99].forEach((f, i) => this.tone(t + i * 0.09, 2.2, { type: 'sine', f, gain: 0.1, wet: 0.6 }))
   }
 
   /** Rascado: devuelve un control de volumen continuo. */
@@ -282,45 +378,6 @@ export class AudioEngine {
     this.scratchGain.gain.setTargetAtTime(Math.min(0.22, amount * 0.22), c.currentTime, 0.03)
   }
 
-  /** Colchón cálido (momento sincero). */
-  pad(on: boolean) {
-    if (!this.ok()) return
-    const c = this.ctx!
-    const t = c.currentTime
-    if (!on) {
-      this.padNodes?.stop(t)
-      this.padNodes = null
-      return
-    }
-    if (this.padNodes) return
-    const g = c.createGain()
-    g.gain.setValueAtTime(0.0001, t)
-    g.gain.exponentialRampToValueAtTime(0.09, t + 3.5)
-    const lp = c.createBiquadFilter()
-    lp.type = 'lowpass'
-    lp.frequency.value = 1100
-    lp.connect(g)
-    this.out(g, 0.6)
-    const oscs = [146.83, 220, 277.18, 329.63, 440].map((f, i) => {
-      const o = c.createOscillator()
-      o.type = i % 2 ? 'sine' : 'triangle'
-      o.frequency.value = f
-      o.detune.value = (Math.random() - 0.5) * 10
-      o.connect(lp)
-      o.start(t)
-      return o
-    })
-    this.padNodes = {
-      stop: (tt: number) => {
-        g.gain.cancelScheduledValues(tt)
-        g.gain.setValueAtTime(g.gain.value, tt)
-        g.gain.exponentialRampToValueAtTime(0.0001, tt + 2)
-        oscs.forEach((o) => o.stop(tt + 2.1))
-      },
-    }
-  }
-
-  /** Redoble de caja en crescendo. Devuelve función para pararlo. */
   /**
    * Redoble de caja: crescendo durante 6 s y luego sostenido hasta stopRoll().
    * Planificador con anticipación (no crea cientos de nodos de golpe).
@@ -438,11 +495,152 @@ export class AudioEngine {
   silenceAll() {
     this.fire(0, 0.3)
     this.scratch(0)
-    this.pad(false)
+    this.musicaNivel(0, 0.5)
     this.rollStop?.()
   }
 
   dispose() {
     clearTimeout(this.crackleTimer)
+  }
+}
+
+const VOZ_RETARDO = 0.55
+
+// ───────────────────────── Música generativa ─────────────────────────
+const mtof = (m: number) => 440 * Math.pow(2, (m - 69) / 12)
+
+/** Acordes (MIDI): Re maj9 · Si m7 · Sol maj7 · La sus2. Lentos, cálidos, sin resolver del todo. */
+const ACORDES = [
+  { bajo: 38, pad: [50, 57, 61, 64, 66], notas: [62, 64, 66, 69, 73, 74, 76, 78] },
+  { bajo: 35, pad: [47, 54, 57, 62, 64], notas: [61, 62, 66, 69, 71, 74, 76, 78] },
+  { bajo: 31, pad: [43, 50, 54, 59, 62], notas: [62, 66, 67, 69, 71, 74, 78, 79] },
+  { bajo: 33, pad: [45, 52, 57, 59, 64], notas: [61, 64, 66, 69, 71, 73, 76, 78] },
+]
+const COMPAS = 5.4 // segundos por acorde
+
+class Musica {
+  private bus: GainNode
+  private lp: BiquadFilterNode
+  private timer = 0
+  private t: number
+  private i = 0
+  private siguienteNota = 0
+  private ultima = 4
+  private densidad = 0.5
+  private activa = false
+  private sonando: { t: number; a: (typeof ACORDES)[number] }[] = []
+
+  constructor(
+    private c: AudioContext,
+    dest: AudioNode,
+    verb: AudioNode,
+  ) {
+    this.bus = c.createGain()
+    this.bus.gain.value = 0.0001
+    this.lp = c.createBiquadFilter()
+    this.lp.type = 'lowpass'
+    this.lp.frequency.value = 1400
+    this.lp.Q.value = 0.3
+    this.bus.connect(this.lp).connect(dest)
+    const w = c.createGain()
+    w.gain.value = 0.55
+    this.lp.connect(w).connect(verb)
+    this.t = c.currentTime + 0.1
+  }
+
+  nivel(n: number, ramp: number, brillo: number) {
+    const t = this.c.currentTime
+    this.bus.gain.cancelScheduledValues(t)
+    this.bus.gain.setValueAtTime(Math.max(0.0001, this.bus.gain.value), t)
+    this.bus.gain.linearRampToValueAtTime(Math.max(0.0001, n * 0.5), t + ramp)
+    this.lp.frequency.setTargetAtTime(900 + brillo * 2200, t, ramp / 3)
+    this.densidad = Math.max(0, Math.min(1, n))
+    if (n > 0 && !this.activa) {
+      this.activa = true
+      this.t = Math.max(this.t, t + 0.05)
+      this.siguienteNota = Math.max(this.siguienteNota, t + 1.2)
+      this.programar()
+      this.timer = window.setInterval(() => this.programar(), 160)
+    }
+    if (n <= 0 && this.activa) {
+      window.setTimeout(() => {
+        if (this.densidad > 0) return
+        clearInterval(this.timer)
+        this.activa = false
+      }, (ramp + 0.5) * 1000)
+    }
+  }
+
+  /** Planificador con anticipación (no crea cientos de nodos de golpe). */
+  private programar() {
+    const horizonte = this.c.currentTime + 0.8
+    while (this.t < horizonte) {
+      const a = ACORDES[this.i % ACORDES.length]
+      this.acorde(this.t, a)
+      this.sonando.push({ t: this.t, a })
+      if (this.sonando.length > 4) this.sonando.shift()
+      this.i++
+      this.t += COMPAS
+    }
+    while (this.siguienteNota < horizonte && this.densidad > 0.05) {
+      // acorde que suena en ese instante
+      let a = ACORDES[0]
+      for (const x of this.sonando) if (x.t <= this.siguienteNota) a = x.a
+      // paseo melódico: pasos cortos sobre las notas del acorde
+      this.ultima = Math.max(0, Math.min(a.notas.length - 1, this.ultima + Math.round((Math.random() - 0.5) * 3.2)))
+      if (Math.random() < 0.55 + this.densidad * 0.35) this.nota(this.siguienteNota, a.notas[this.ultima], 0.075)
+      this.siguienteNota += (1.05 + Math.random() * 0.9) / (0.6 + this.densidad * 0.5)
+    }
+  }
+
+  private acorde(t: number, a: (typeof ACORDES)[number]) {
+    const c = this.c
+    const dur = COMPAS + 2.6
+    const g = c.createGain()
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.linearRampToValueAtTime(0.05, t + 2.2)
+    g.gain.setValueAtTime(0.05, t + COMPAS - 0.2)
+    g.gain.linearRampToValueAtTime(0.0001, t + dur)
+    g.connect(this.bus)
+    const voces = [a.bajo, ...a.pad]
+    voces.forEach((m, k) => {
+      for (const det of [-5, 6]) {
+        const o = c.createOscillator()
+        o.type = k === 0 ? 'sine' : 'triangle'
+        o.frequency.value = mtof(m)
+        o.detune.value = det + (Math.random() - 0.5) * 4
+        const vg = c.createGain()
+        vg.gain.value = k === 0 ? 0.9 : 0.34
+        o.connect(vg).connect(g)
+        o.start(t)
+        o.stop(t + dur + 0.05)
+      }
+    })
+  }
+
+  /** Nota de "piano de fieltro": fundamental + armónicos suaves, ataque corto, cola larga. */
+  nota(t: number, m: number, gan: number) {
+    const c = this.c
+    const f = mtof(m)
+    const g = c.createGain()
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(gan, t + 0.012)
+    g.gain.exponentialRampToValueAtTime(gan * 0.35, t + 0.5)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 3.2)
+    g.connect(this.bus)
+    ;[
+      [1, 1],
+      [2, 0.22],
+      [3, 0.06],
+    ].forEach(([h, a]) => {
+      const o = c.createOscillator()
+      o.type = 'sine'
+      o.frequency.value = f * h
+      const hg = c.createGain()
+      hg.gain.value = a
+      o.connect(hg).connect(g)
+      o.start(t)
+      o.stop(t + 3.3)
+    })
   }
 }

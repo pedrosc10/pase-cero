@@ -31,6 +31,12 @@ export interface Ctx {
   setPausable(v: boolean): void
   /** Completa el segmento de la barra (escenas sin duración fija). */
   completeSegment(): void
+  /**
+   * Escenas con varios segmentos o sin duración fija: llena el segmento `id`
+   * en `dur` segundos (y completa los anteriores). Devuelve el tween (pausable;
+   * se puede reajustar con .duration()).
+   */
+  segmento(id: string, dur: number): gsap.core.Tween | null
 }
 
 export interface Scene {
@@ -39,6 +45,8 @@ export interface Scene {
   duration?: () => number
   /** Aparece en la barra de progreso. */
   progress?: boolean
+  /** Segmentos extra de la barra que gestiona la propia escena (ver ctx.segmento). */
+  segmentos?: string[]
   /** Se puede pausar tocando la pantalla. */
   pausable?: boolean
   scroll?: boolean
@@ -76,14 +84,7 @@ export class Director {
     this.bar = document.createElement('div')
     this.bar.id = 'historias'
     this.bar.setAttribute('aria-hidden', 'true')
-    for (const s of scenes) {
-      if (!s.progress) continue
-      const seg = document.createElement('span')
-      seg.dataset.id = s.id
-      seg.innerHTML = '<i></i>'
-      this.bar.append(seg)
-      this.segs.push(seg)
-    }
+    this.addSegs(scenes)
     stage.append(this.bar)
     // indicador de pausa
     this.pauseEl = document.createElement('div')
@@ -114,15 +115,21 @@ export class Director {
   extend(p: Promise<Scene[]>) {
     this.pending = p.then((list) => {
       this.scenes.push(...list)
-      for (const s of list) {
-        if (!s.progress) continue
+      this.addSegs(list)
+    })
+  }
+
+  private addSegs(list: Scene[]) {
+    for (const s of list) {
+      if (!s.progress) continue
+      for (const id of [s.id, ...(s.segmentos ?? [])]) {
         const seg = document.createElement('span')
-        seg.dataset.id = s.id
+        seg.dataset.id = id
         seg.innerHTML = '<i></i>'
         this.bar.append(seg)
         this.segs.push(seg)
       }
-    })
+    }
   }
 
   indexOf(id: string) {
@@ -190,6 +197,14 @@ export class Director {
         this.pausable = v
       },
       completeSegment: () => this.completeSegment(this.scenes[this.i].id),
+      segmento: (id, dur) => {
+        const k = this.segs.findIndex((x) => x.dataset.id === id)
+        if (k < 0) return null
+        this.segs.forEach((seg, j) => j < k && gsap.set(seg.querySelector('i'), { scaleX: 1 }))
+        const tw = gsap.fromTo(this.segs[k].querySelector('i'), { scaleX: 0 }, { scaleX: 1, duration: dur, ease: 'none' })
+        d.push(() => tw.kill())
+        return tw
+      },
     }
   }
 
@@ -301,9 +316,6 @@ interface TArgs {
   director: Director
 }
 
-let humoTelon: HTMLElement | null = null
-let agujero: HTMLElement | null = null
-
 const TRANSICIONES: Record<Transicion, (a: TArgs) => void> = {
   /** Frente de ascuas que sube, tapa y sigue subiendo. */
   quemar({ old, swap, done, director }) {
@@ -325,7 +337,7 @@ const TRANSICIONES: Record<Transicion, (a: TArgs) => void> = {
   oro({ old, swap, done, director }) {
     const { curtain } = director.el
     curtain.classList.add('oro')
-    director.audioRef.whoosh(true)
+    director.audioRef.aire()
     gsap
       .timeline({ onComplete: () => (curtain.classList.remove('oro'), done()) })
       .to(old, { opacity: 0, duration: 0.7, ease: 'power2.in' }, 0)
@@ -334,63 +346,26 @@ const TRANSICIONES: Record<Transicion, (a: TArgs) => void> = {
       .to(curtain, { yPercent: -112, duration: 0.8, ease: 'power2.out' })
   },
 
-  /** Corte seco al golpe de sonido. */
-  corte({ old, swap, done, director }) {
-    const { flash } = director.el
-    director.audioRef.thud(0.9)
+  /** Fundido suave a negro (la parte íntima). */
+  fundido({ old, swap, done, director }) {
+    director.audioRef.aire()
     gsap
       .timeline({ onComplete: done })
-      .set(old, { opacity: 0 })
-      .add(swap, 0.14)
-      .fromTo(flash, { opacity: 0.35 }, { opacity: 0, duration: 0.5 }, 0.14)
+      .to(old, { opacity: 0, duration: 0.6, ease: 'power1.in' }, 0)
+      .add(swap, 0.75)
       .add(() => {
-        gsap.fromTo(director.currentEl, { scale: 1.06 }, { scale: 1, duration: 0.7, ease: 'expo.out', clearProps: 'transform' })
-      }, 0.15)
+        gsap.fromTo(director.currentEl, { opacity: 0 }, { opacity: 1, duration: 0.9, ease: 'power1.out', clearProps: 'opacity' })
+      }, 0.76)
   },
 
-  /** Una cortina de humo barre la pantalla. */
-  humo({ old, swap, done, director }) {
-    const { stage } = director.el
-    if (!humoTelon) {
-      humoTelon = document.createElement('div')
-      humoTelon.id = 'telon-humo'
-      humoTelon.setAttribute('aria-hidden', 'true')
-      humoTelon.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i><i></i>'
-      stage.append(humoTelon)
-      gsap.set(humoTelon, { x: 0, xPercent: -130 })
-    }
-    director.audioRef.whoosh(false)
-    director.fxRef.setSmoke(0.6)
+  /** Paso rápido entre stories: la anterior se va, la siguiente entra de lado. */
+  desliza({ old, swap, done, director }) {
     gsap
       .timeline({ onComplete: done })
-      .set(humoTelon, { visibility: 'visible' }, 0)
-      .fromTo(humoTelon, { xPercent: -130 }, { xPercent: 0, duration: 1, ease: 'power2.in' }, 0)
-      .to(old, { opacity: 0, x: 30, duration: 0.7, ease: 'power2.in' }, 0.2)
-      .add(swap, 1)
-      .to(humoTelon, { xPercent: 130, duration: 1.4, ease: 'power2.out' }, 1.05)
-      .set(humoTelon, { visibility: 'hidden' })
-      .add(() => director.fxRef.setSmoke(0), 1.6)
-  },
-
-  /** La pantalla se chamusca desde una esquina como la carta. */
-  chamuscar({ old, swap, done, director }) {
-    const { stage } = director.el
-    if (!agujero) {
-      agujero = document.createElement('div')
-      agujero.id = 'chamusco'
-      agujero.setAttribute('aria-hidden', 'true')
-      stage.append(agujero)
-    }
-    director.audioRef.ignite()
-    gsap
-      .timeline({ onComplete: done })
-      .set(agujero, { opacity: 1 })
-      .fromTo(agujero, { scale: 0.05 }, { scale: 1, duration: 0.75, ease: 'power3.in' }, 0)
-      .to(old, { opacity: 0, duration: 0.15 }, 0.62)
+      .to(old, { opacity: 0, x: -18, duration: 0.26, ease: 'power2.in' }, 0)
+      .add(swap, 0.27)
       .add(() => {
-        swap()
-        director.audioRef.thud(0.9)
-      }, 0.75)
-      .to(agujero, { opacity: 0, duration: 0.35, ease: 'power1.out' }, 0.78)
+        gsap.fromTo(director.currentEl, { opacity: 0, x: 18 }, { opacity: 1, x: 0, duration: 0.38, ease: 'power2.out', clearProps: 'opacity,transform' })
+      }, 0.28)
   },
 }

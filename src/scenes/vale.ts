@@ -6,11 +6,6 @@ import type { Scene } from '../core/scenes'
 import { store } from '../core/storage'
 import { renderTicket, type TicketData } from '../core/ticket'
 
-/** Retrato opcional: si src/assets/retrato.webp no existe, queda vacío (sin peticiones ni errores). */
-const retratoUrl = Object.values(
-  import.meta.glob<string>('../assets/retrato.webp', { eager: true, query: '?url', import: 'default' }),
-)[0]
-
 export const vale: Scene = {
   id: 'vale',
   scroll: true,
@@ -20,7 +15,10 @@ export const vale: Scene = {
     const { el, audio, fx } = ctx
     fx.setFire(0.35)
     fx.setSmoke(0)
+    fx.setPolvo(0.3)
     audio.fire(0.2)
+    // la música vuelve, muy baja, al imprimirse el vale
+    audio.musicaNivel(0.35, 6, 0.4)
 
     const cabecera = decode(c.cabecera)
     const concepto = decode(c.concepto)
@@ -43,12 +41,12 @@ export const vale: Scene = {
       sub: `${decode(c.subcabecera)} · ${c.desde}`,
       dir: c.direccion,
       numero: c.numero,
-      pase: 'Último pase',
+      pase: c.pase,
       campos,
       nota: c.nota,
       total: ['Total', 'Invitado'],
       sello: c.sello,
-      gracias: 'Gracias por volver.',
+      gracias: c.gracias,
     }
 
     el.innerHTML = `
@@ -77,14 +75,6 @@ export const vale: Scene = {
           <p class="t-gracias">${data.gracias}</p>
         </article>
       </div>
-      ${
-        c.retrato.activo && retratoUrl
-          ? `<figure class="vale-retrato" hidden>
-              <img src="${retratoUrl}" alt="${c.retrato.alt}" decoding="async" />
-              ${c.retrato.pie ? `<figcaption>${md(c.retrato.pie)}</figcaption>` : ''}
-            </figure>`
-          : ''
-      }
       <nav class="vale-acc" aria-label="Acciones del vale">
         <a class="btn fuego" href="${principal}" target="_blank" rel="noopener noreferrer" data-testid="llegar">${b.llegar}</a>
         <a class="btn ghost" href="${secundario}" target="_blank" rel="noopener noreferrer">${ios ? b.llegarGoogle : b.llegarApple}</a>
@@ -104,20 +94,6 @@ export const vale: Scene = {
       </div>
     `
     const ticket = el.querySelector<HTMLElement>('.ticket')!
-    // retrato: solo se muestra si la imagen carga (la web funciona sin él)
-    const retrato = el.querySelector<HTMLElement>('.vale-retrato')
-    const retratoImg = retrato?.querySelector('img')
-    if (retrato && retratoImg) {
-      const mostrar = () => {
-        retrato.hidden = false
-        gsap.fromTo(retrato, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 1.4, delay: 3.4, ease: 'power2.out' })
-      }
-      if (retratoImg.complete && retratoImg.naturalWidth) mostrar()
-      else {
-        ctx.on(retratoImg, 'load', mostrar, { once: true })
-        ctx.on(retratoImg, 'error', () => retrato.remove(), { once: true })
-      }
-    }
     const patchBox = el.querySelector<HTMLElement>('.t-parche')!
     let blob: Blob | null = null
     let blobUrl = ''
@@ -191,7 +167,7 @@ export const vale: Scene = {
     ctx.on(el.querySelector('[data-testid="otra-vez"]')!, 'click', () => {
       audio.key()
       store.del('escena')
-      ctx.goto('sala')
+      ctx.goto('reyes')
     })
   },
 }

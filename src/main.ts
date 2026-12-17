@@ -122,3 +122,5 @@ const director = new Director(
 director.start()
 // el resto de escenas se descarga mientras Antonio enciende las brasas
 director.extend(new Promise((r) => setTimeout(r, 200)).then(cargarResto))
+// la voz de la abuela se descarga pronto (no suena hasta su pantalla)
+void import('./core/medios').then((m) => audio.precargarVoz(m.vozUrl()))

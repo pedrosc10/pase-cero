@@ -166,6 +166,14 @@
   margin: 0;
 }
 
+.ent-guasa {
+  margin: calc(-1 * clamp(14px, 3cqh, 30px)) 0 0;
+  font-size: 19px;
+  font-weight: 300;
+  color: var(--hueso-dim);
+  text-align: center;
+}
+
 .ent-reanudar {
   position: absolute;
   left: 24px;
@@ -176,270 +184,443 @@
   gap: 6px;
 }
 
-/* ───────────── 1 · Sala ───────────── */
-.sala-k {
-  margin: 0 0 10px;
+/* ───────────── Luz de tarde (la parte íntima) ───────────── */
+body.modo-tarde #glow {
+  top: -34%;
+  bottom: auto;
+  height: 92%;
+  left: -20%;
+  right: -45%;
+  transform-origin: 70% 0%;
+  background: radial-gradient(closest-side, rgba(240, 186, 116, 0.2), rgba(200, 132, 62, 0.07) 55%, transparent 100%);
 }
 
-.sala-t {
-  margin: 0;
+body.modo-abuela #glow {
+  opacity: 0.35;
+  animation-duration: 9s;
 }
 
-.sala-linea {
-  margin: 8px 0 0;
-  font-size: clamp(21px, 6cqw, 25px);
-  color: var(--hueso-2);
-}
-
-.carta {
-  position: relative;
-  margin: clamp(14px, 3.4cqh, 32px) 4px 0;
-  padding: 8px;
-  transform: rotate(-1.3deg);
-}
-
-.carta-in {
-  border: 1px solid rgba(28, 22, 17, 0.6);
-  outline: 1px solid rgba(28, 22, 17, 0.25);
-  outline-offset: -5px;
-  padding: clamp(10px, 2.2cqh, 20px) 16px clamp(10px, 2cqh, 18px);
-  text-align: center;
-}
-
-.orn {
-  width: 104px;
-  height: 21px;
-  color: var(--tinta-2);
-}
-
-.carta-t {
-  margin: 2px 0 0;
-  font-family: var(--sc);
-  font-weight: 600;
-  font-size: clamp(21px, 6.4cqw, 26px);
-  letter-spacing: 0.14em;
-  line-height: 1.1;
-}
-
-.carta-st {
-  margin: 0 0 clamp(4px, 1.2cqh, 10px);
-  font-size: 17px;
-  color: var(--tinta-2);
-}
-
-.carta-pases {
-  list-style: none;
-  padding: 0;
-  margin: 0 auto;
-  max-width: 290px;
-  text-align: left;
-}
-
-.carta-pases li {
-  display: grid;
-  grid-template-columns: 34px 1fr;
-  align-items: center;
-  min-height: clamp(26px, 4.4cqh, 34px);
-  border-bottom: 1px dotted rgba(28, 22, 17, 0.32);
-}
-
-.carta-pases .n {
-  font-style: italic;
-  font-size: 19px;
-  color: var(--carne);
-}
-
-.carta-pases .nm {
-  font-size: 18px;
-  line-height: 1.1;
-}
-
-.tachado {
-  display: block;
-}
-
-.tachado i {
-  display: block;
-  height: 9px;
-  background: linear-gradient(90deg, #241a14, #3a2416 60%, #5c2a12 92%, rgba(184, 65, 14, 0.7));
-  transform: skewX(-12deg);
-}
-
-.carta-pie {
-  margin: clamp(6px, 1.6cqh, 14px) auto 0;
-  max-width: 290px;
-  display: grid;
-  gap: 1px;
-  font-size: 15px;
-}
-
-.carta-pie div {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.carta-pie dt {
-  font-family: var(--sc);
-  letter-spacing: 0.1em;
-  color: var(--tinta-2);
-}
-
-.carta-pie dd {
-  margin: 0;
-  font-style: italic;
-}
-
-.carta-quemado {
-  position: absolute;
-  right: -3px;
-  bottom: -3px;
-  width: 96px;
-  height: 74px;
-  pointer-events: none;
-  background: radial-gradient(ellipse 100% 100% at 100% 100%, var(--carbon) 0 34%, #1d0b04 40%, #6a2608 45%, rgba(255, 140, 40, 0.85) 49%, rgba(255, 190, 110, 0.35) 53%, rgba(120, 80, 40, 0.18) 60%, rgba(236, 226, 207, 0) 68%);
-}
-
-/* ───────────── El Jardín ───────────── */
 body.modo-oro #glow {
   background: radial-gradient(closest-side, rgba(207, 163, 94, 0.26), rgba(143, 103, 48, 0.1) 55%, transparent 100%);
 }
 
-.scene-jardin,
-.scene-levanta {
-  align-items: center;
-  text-align: center;
-  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
+body.modo-tarde #historias i,
+body.modo-oro #historias i {
+  background: linear-gradient(90deg, var(--oro-sombra), var(--oro-claro));
 }
 
-.scene-jardin > .jardin-txt,
-.scene-levanta > .lv-centro {
-  margin-top: auto;
+body.modo-tarde .pausa-icono i {
+  background: var(--oro-claro);
 }
 
-.scene-jardin > .jardin-fin,
-.scene-levanta > .lv-centro {
-  margin-bottom: auto;
+/* Tratamiento común de las fotos: tono cálido leve, viñeta suave (fundido a negro
+   en los bordes) y el grano general del escenario. Nada que las desfigure. */
+.h-img img,
+.ab-foto img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  filter: sepia(0.12) saturate(0.95) contrast(1.03) brightness(0.97);
+  --feather: linear-gradient(to right, transparent 0, rgba(0, 0, 0, 0.3) 4%, rgba(0, 0, 0, 0.75) 8%, #000 13%, #000 87%, rgba(0, 0, 0, 0.75) 92%, rgba(0, 0, 0, 0.3) 96%, transparent 100%),
+    linear-gradient(to bottom, transparent 0, rgba(0, 0, 0, 0.3) 4%, rgba(0, 0, 0, 0.75) 9%, #000 15%, #000 70%, rgba(0, 0, 0, 0.6) 84%, transparent 100%),
+    radial-gradient(ellipse 75% 72% at 50% 44%, #000 60%, rgba(0, 0, 0, 0.5) 100%);
+  -webkit-mask-image: var(--feather);
+  mask-image: var(--feather);
+  -webkit-mask-composite: source-in, source-in;
+  mask-composite: intersect;
+  transform-origin: 50% 45%;
+  will-change: transform;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
-.jardin-luz {
+.h-img picture,
+.ab-foto picture {
+  display: contents;
+}
+
+/* ───────────── Stories (fábrica historia) ───────────── */
+.scene.hist {
+  padding: 0;
+}
+
+.h-foto {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(env(safe-area-inset-top, 0px) + 34px);
+  bottom: 31cqh;
+}
+
+.h-img {
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  overflow: hidden;
+  padding: 0 0 2cqh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  visibility: hidden;
 }
 
-.jardin-luz i {
+.h-txt {
   position: absolute;
-  width: 70cqw;
+  left: 26px;
+  right: 26px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 40px);
+  height: calc(31cqh - 40px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.hist.sin-foto .h-txt {
+  top: calc(env(safe-area-inset-top, 0px) + 40px);
+  height: auto;
+}
+
+.h-k {
+  margin: 0 0 14px;
+  color: var(--oro);
+  font-size: 14px;
+}
+
+.hist.sin-foto .h-k {
+  position: absolute;
+  top: 6cqh;
+  left: 0;
+  right: 0;
+  margin: 0;
+}
+
+.h-frases {
+  display: grid;
+  width: 100%;
+}
+
+.h-frase {
+  grid-area: 1 / 1;
+  align-self: center;
+  margin: 0;
+  font-weight: 300;
+  font-size: clamp(25px, 7.4cqw, 31px);
+  line-height: 1.2;
+  color: var(--hueso);
+  text-wrap: balance;
+  visibility: hidden;
+}
+
+.hist.sin-foto .h-frase {
+  font-size: clamp(29px, 8.8cqw, 37px);
+  line-height: 1.16;
+}
+
+.hist .h-frase em,
+.scene-abuela em {
+  color: var(--oro-claro);
+}
+
+.hist .hot {
+  color: var(--oro-claro);
+  text-shadow: 0 0 18px rgba(236, 197, 129, 0.45);
+  font-weight: 400;
+}
+
+.ritmo-rapido .h-k {
+  letter-spacing: 0.26em;
+}
+
+/* Fotos apaisadas (Reyes): más arriba el texto, foto pegada a él */
+.h-reyes .h-foto {
+  top: 17cqh;
+  bottom: 43cqh;
+}
+
+.h-reyes .h-txt {
+  bottom: 17cqh;
+  height: 26cqh;
+}
+
+/* ───────────── Tu padre: la conversación del grupo (diseño propio) ───────────── */
+.scene-javier {
+  padding: 0;
+}
+
+.jv-intro,
+.jv-frases {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  top: 0;
+  bottom: 0;
+  margin: auto;
+  height: max-content;
+  text-align: center;
+}
+
+.jv-intro {
+  font-weight: 300;
+  font-size: clamp(27px, 8cqw, 34px);
+  line-height: 1.2;
+  color: var(--hueso);
+  text-wrap: balance;
+  visibility: hidden;
+}
+
+.jv-frases {
+  display: grid;
+}
+
+.jv-frases .h-frase {
+  font-size: clamp(29px, 8.8cqw, 37px);
+  line-height: 1.16;
+  visibility: hidden;
+}
+
+.chat {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: calc(env(safe-area-inset-top, 0px) + 52px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 36px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 7px;
+  overflow: hidden;
+  /* lo más antiguo se desvanece arriba, como al subir una conversación */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%);
+  mask-image: linear-gradient(to bottom, transparent, #000 14%);
+}
+
+.cm {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+  padding: 2px 2px 4px;
+  visibility: hidden;
+}
+
+.cm.yo {
+  align-items: flex-end;
+}
+
+.cm-de {
+  margin: 6px 0 4px 14px;
+  font-family: var(--sc);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  color: var(--oro);
+}
+
+.cm-b,
+.cm-esc {
+  max-width: 80%;
+  margin: 0;
+  padding: 10px 15px 11px;
+  border-radius: 20px 20px 20px 6px;
+  background: rgba(239, 230, 214, 0.075);
+  border: 1px solid rgba(236, 197, 129, 0.2);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  font-weight: 400;
+  font-size: clamp(19px, 5.4cqw, 22px);
+  line-height: 1.28;
+  color: var(--hueso);
+}
+
+.yo .cm-b,
+.yo .cm-esc {
+  border-radius: 20px 20px 6px 20px;
+  background: linear-gradient(160deg, #efdcb4, #e2c690);
+  border-color: transparent;
+  color: var(--tinta);
+}
+
+.cm-gif {
+  width: min(36cqw, 140px);
+  padding: 4px;
+}
+
+.cm-gif video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 202 / 360;
+  object-fit: cover;
+  border-radius: 16px;
+  background: #120e0b;
+  filter: sepia(0.08) saturate(0.97);
+}
+
+/* "escribiendo…": tres puntos que respiran */
+.cm-esc {
+  display: flex;
+  gap: 5px;
+  padding: 15px 16px;
+}
+
+.cm-esc i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+  animation: escribe 1.1s ease-in-out infinite;
+}
+
+.cm-esc i:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.cm-esc i:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+@keyframes escribe {
+  0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+  30% { opacity: 0.9; transform: translateY(-3px); }
+}
+
+body.pausado .cm-esc i {
+  animation-play-state: paused;
+}
+
+/* ───────────── La abuela → El Jardín ───────────── */
+.scene-abuela {
+  padding: 0;
+}
+
+.ab-centro {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(env(safe-area-inset-top, 0px) + 34px);
+  bottom: 29cqh;
+  display: grid;
+  place-items: center;
+}
+
+.ab-centro > * {
+  grid-area: 1 / 1;
+}
+
+.ab-foto {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  visibility: hidden;
+}
+
+.ab-luz {
+  width: 86cqw;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(236, 197, 129, 0.16), rgba(207, 163, 94, 0.05) 45%, transparent 70%);
-  animation: luz 14s ease-in-out infinite alternate;
+  background: radial-gradient(circle, rgba(240, 196, 130, 0.2), rgba(207, 163, 94, 0.06) 45%, transparent 70%);
+  visibility: hidden;
 }
 
-.jardin-luz i:nth-child(1) { left: -20%; top: -8%; }
-.jardin-luz i:nth-child(2) { right: -25%; top: 26%; animation-duration: 18s; }
-.jardin-luz i:nth-child(3) { left: 10%; bottom: -20%; animation-duration: 22s; }
-
-@keyframes luz {
-  to {
-    transform: translate(8%, 6%) scale(1.12);
-  }
-}
-
-.jardin-txt {
+.ab-emblema {
   position: relative;
-}
-
-.j-l {
-  margin: 0 0 4px;
-  font-weight: 300;
-  font-size: clamp(22px, 6.6cqw, 28px);
-  line-height: 1.22;
-  color: var(--hueso-2);
-}
-
-.jardin-emblema {
-  position: relative;
-  flex: none;
   width: min(84cqw, 360px, 52cqh);
   aspect-ratio: 1594 / 1213;
-  margin: clamp(14px, 3.6cqh, 30px) auto clamp(10px, 2.6cqh, 24px);
 }
 
-.jardin-emblema svg,
-.lv-emblema svg {
+.ab-emblema svg {
   display: block;
   width: 100%;
   height: auto;
 }
 
-.jardin-emblema.bordado svg {
-  filter: drop-shadow(0 0 10px rgba(207, 163, 94, 0.28));
+/* halo estático detrás del bordado (un drop-shadow sobre el SVG se recalcula en cada fotograma) */
+.ab-emblema::before {
+  content: '';
+  position: absolute;
+  inset: -18%;
+  background: radial-gradient(closest-side, rgba(207, 163, 94, 0.2), transparent 75%);
+  opacity: 0;
+  transition: opacity 2s ease-out;
+  pointer-events: none;
 }
 
-.jardin-fin {
-  position: relative;
+.ab-emblema.bordado::before {
+  opacity: 1;
 }
 
-.j-bienvenida {
+.ab-txt {
+  position: absolute;
+  left: 26px;
+  right: 26px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 44px);
+  height: calc(29cqh - 44px);
+  display: grid;
+  grid-template-columns: 100%;
+  align-content: center;
+  justify-items: center;
+  row-gap: 16px;
+  text-align: center;
+}
+
+.ab-txt p {
   margin: 0;
+  visibility: hidden;
+}
+
+.ab-f {
+  grid-area: 1 / 1 / 3 / 2;
+  align-self: center;
+  font-weight: 300;
+  font-size: clamp(24px, 7cqw, 29px);
+  line-height: 1.22;
+  color: var(--hueso);
+  text-wrap: balance;
+}
+
+.ab-sub {
+  grid-area: 1 / 1;
   font-style: italic;
   font-weight: 300;
-  font-size: clamp(36px, 11cqw, 50px);
-  line-height: 1.02;
-  color: var(--oro-claro);
+  font-size: clamp(25px, 7.4cqw, 30px);
+  line-height: 1.2;
+  color: var(--hueso);
 }
 
-.j-cierre {
-  margin: 10px 0 0;
-  font-size: 19px;
+.ab-linea {
+  grid-area: 2 / 1;
+  font-weight: 300;
+  font-size: clamp(23px, 6.8cqw, 28px);
   color: var(--hueso-2);
 }
 
-.scene-jardin .pie,
-.scene-levanta .pie {
-  position: absolute;
-  left: 24px;
-  right: 24px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
-  min-height: 52px;
+.ab-j1,
+.ab-j2 {
+  grid-area: 1 / 1 / 3 / 2;
+  align-self: center;
 }
 
-/* ───────────── Levanta la vista ───────────── */
-.lv-centro {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+.ab-j1 {
+  font-weight: 300;
+  font-size: clamp(24px, 7cqw, 29px);
+  color: var(--hueso-2);
 }
 
-.lv-texto {
-  margin: 0;
+.ab-j2 {
   font-style: italic;
   font-weight: 300;
-  font-size: clamp(64px, 21cqw, 100px);
-  line-height: 0.94;
-  letter-spacing: -0.025em;
+  font-size: clamp(31px, 9.2cqw, 40px);
+  line-height: 1.1;
+  color: var(--oro-claro);
 }
 
-.lv-emblema {
-  width: min(36cqw, 150px);
-  margin: clamp(28px, 6cqh, 54px) auto 0;
-}
-
-.lv-espera {
-  width: 64px;
-  height: 1px;
-  margin: 28px auto 0;
-  background: rgba(207, 163, 94, 0.22);
-}
-
-.lv-espera i {
-  display: block;
-  height: 100%;
-  background: var(--oro);
-  transform-origin: 0 50%;
+.scene-abuela.sin-foto .ab-centro {
+  bottom: 36cqh;
 }
 
 /* ───────────── Revelación ───────────── */
@@ -479,24 +660,6 @@ body.rev-oscuro #glow {
   color: var(--hueso);
   text-shadow: 0 0 40px rgba(255, 122, 26, 0.55);
   opacity: 0;
-}
-
-.rev-humo {
-  position: absolute;
-  top: 12%;
-  bottom: 12%;
-  width: 80%;
-  z-index: 2;
-  pointer-events: none;
-  background: radial-gradient(ellipse at center, rgba(110, 100, 90, 0.55), rgba(70, 62, 55, 0.22) 50%, transparent 70%);
-}
-
-.rev-humo.izq {
-  left: -14%;
-}
-
-.rev-humo.der {
-  right: -14%;
 }
 
 .rev-final {
@@ -753,32 +916,6 @@ body.rev-oscuro #glow {
   color: var(--tinta-2);
 }
 
-.vale-retrato {
-  flex: none;
-  width: min(100%, 360px);
-  margin: 26px 0 0;
-}
-
-.vale-retrato img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
-  /* se funde con el fondo carbón en los bordes */
-  -webkit-mask-image: radial-gradient(closest-side, #000 58%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 58%, transparent 100%);
-}
-
-.vale-retrato figcaption {
-  margin-top: 6px;
-  text-align: center;
-  font-style: italic;
-  font-weight: 300;
-  font-size: 22px;
-  color: var(--oro-claro);
-}
-
 .vale-acc {
   width: min(100%, 360px);
   display: flex;
@@ -842,8 +979,6 @@ a.btn.ghost {
   gap: 10px;
 }
 
-html.reduced .jardin-luz i,
-html.reduced .esquina.ascuas.pista,
 html.reduced .scene-revelacion.respira .rn-brillo {
   animation: none;
 }
@@ -854,9 +989,9 @@ html.reduced .scene-revelacion.respira .rn-brillo {
     padding-top: calc(env(safe-area-inset-top, 0px) + 50px);
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
   }
-  .j-l { font-size: 20px; }
-  .lv-texto { font-size: 60px; }
-  .cr-golpe { font-size: 15cqw; }
+  .h-frase { font-size: 25px; }
+  .hist.sin-foto .h-frase { font-size: 29px; }
+  .ab-j2 { font-size: 31px; }
   .btn { min-height: 46px; }
 }
 
@@ -940,50 +1075,6 @@ body.pausado #historias {
   opacity: 0.5;
 }
 
-/* Telón de humo (transición) */
-#telon-humo {
-  position: absolute;
-  z-index: 5;
-  top: -20%;
-  bottom: -20%;
-  left: -40%;
-  width: 180%;
-  pointer-events: none;
-  visibility: hidden;
-  background: radial-gradient(60% 50% at 50% 50%, rgba(46, 40, 35, 1) 30%, rgba(46, 40, 35, 0.85) 52%, rgba(40, 34, 30, 0) 72%);
-}
-
-#telon-humo i {
-  position: absolute;
-  width: 55%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(120, 110, 100, 0.55), rgba(70, 62, 55, 0.3) 45%, transparent 70%);
-}
-
-#telon-humo i:nth-child(1) { left: 10%; top: 5%; }
-#telon-humo i:nth-child(2) { left: 30%; top: 40%; width: 70%; }
-#telon-humo i:nth-child(3) { left: 50%; top: 0%; }
-#telon-humo i:nth-child(4) { left: 20%; top: 62%; }
-#telon-humo i:nth-child(5) { left: 60%; top: 50%; }
-#telon-humo i:nth-child(6) { left: -5%; top: 30%; }
-#telon-humo i:nth-child(7) { left: 75%; top: 20%; }
-
-/* Chamuscado desde la esquina (transición) */
-#chamusco {
-  position: absolute;
-  z-index: 5;
-  width: 320vmax;
-  height: 320vmax;
-  right: -160vmax;
-  bottom: -160vmax;
-  pointer-events: none;
-  opacity: 0;
-  transform: scale(0);
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--carbon) 0 60%, #1d0b04 63%, #6a2608 65.5%, rgba(255, 140, 40, 0.95) 67.5%, rgba(255, 200, 120, 0.5) 68.6%, rgba(120, 80, 40, 0.15) 70%, transparent 71%);
-}
-
 /* Frente dorado (tras El Jardín) */
 #curtain.oro::before {
   background: linear-gradient(to top, var(--carbon) 0%, #2a1c08 30%, var(--oro-sombra) 55%, var(--oro-claro) 82%, rgba(255, 246, 214, 0) 100%);
@@ -1050,126 +1141,6 @@ body.pausado #historias {
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 40px);
 }
 
-/* ───────────── Su carrera (tipografía cinética) ───────────── */
-.scene-carrera {
-  justify-content: center;
-}
-
-.cr-k {
-  position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 40px);
-  left: 24px;
-  margin: 0;
-  color: var(--ascua-hot);
-}
-
-.cr-escenario {
-  position: relative;
-  width: 100%;
-  min-height: 60cqh;
-  display: grid;
-  place-items: center;
-}
-
-.cr-escenario > * {
-  grid-area: 1 / 1;
-  margin: 0;
-  width: 100%;
-}
-
-.cr-golpe {
-  text-align: center;
-  line-height: 1;
-  padding: 0.12em 0;
-  will-change: transform;
-}
-
-.cr-serif {
-  font-family: var(--serif);
-  font-style: italic;
-  font-weight: 300;
-  font-size: clamp(56px, 18cqw, 88px);
-  letter-spacing: -0.02em;
-  line-height: 0.95;
-}
-
-.cr-grot {
-  font-family: var(--grot);
-  text-transform: uppercase;
-  font-size: clamp(64px, 21cqw, 104px);
-  letter-spacing: 0.005em;
-  line-height: 1.02;
-}
-
-.cr-ascua {
-  background: linear-gradient(180deg, #fff3d6 0%, #ffc46b 32%, #ff8a2a 64%, #c2410c 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.cr-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.cr-lista span {
-  display: block;
-  font-family: var(--grot);
-  text-transform: uppercase;
-  font-size: clamp(34px, 11cqw, 52px);
-  line-height: 1;
-  color: var(--hueso);
-}
-
-.cr-lista span:first-child {
-  font-family: var(--serif);
-  font-style: italic;
-  font-weight: 300;
-  text-transform: none;
-  font-size: clamp(32px, 10cqw, 46px);
-}
-
-.cr-lista span:last-child {
-  color: var(--ascua-hot);
-}
-
-.cr-giro {
-  text-align: left;
-}
-
-.cr-giro p {
-  margin: 0;
-}
-
-.cr-giro-1 {
-  font-family: var(--serif);
-  font-weight: 300;
-  font-size: clamp(34px, 10.5cqw, 46px);
-  line-height: 1.05;
-  color: var(--hueso);
-}
-
-.cr-giro-2 {
-  margin-top: 10px !important;
-  font-family: var(--serif);
-  font-style: italic;
-  font-weight: 300;
-  font-size: clamp(34px, 10.5cqw, 46px);
-  line-height: 1.1;
-  color: var(--hueso-2);
-}
-
-.cr-giro-2 .hot {
-  font-family: var(--grot);
-  font-style: normal;
-  text-transform: uppercase;
-  font-size: 1.25em;
-  letter-spacing: 0.02em;
-  transform-origin: 50% 60%;
-}
-
 /* Revelación: momento de grupo y tensión */
 .rev-preparados {
   position: absolute;
@@ -1201,4 +1172,8 @@ body.pausado #historias {
   40% {
     opacity: 0.55;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-esc i { animation: none; opacity: 0.6; }
 }
