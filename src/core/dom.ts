@@ -25,6 +25,7 @@ export function md(s: string): string {
   return esc(s)
     .replace(/_(.+?)_/g, '<em>$1</em>')
     .replace(/\*(.+?)\*/g, '<strong class="hot">$1</strong>')
+    .replace(/\n/g, '<br>')
 }
 
 /** Decodifica un secreto base64 (UTF-8). */

@@ -97,13 +97,14 @@ export function prepararTrazos(svg: SVGSVGElement) {
   })
 }
 
-/** Puntos a lo largo de los trazos, en coordenadas de pantalla. */
-export function puntosTrazos(svg: SVGSVGElement, step = 14, max = 700) {
+/** Puntos a lo largo de los trazos, en coordenadas de pantalla (opcional: solo unos grupos). */
+export function puntosTrazos(svg: SVGSVGElement, step = 14, max = 700, grupos?: string[]) {
   const out: { x: number; y: number }[] = []
   const ctm = svg.getScreenCTM()
   if (!ctm) return out
   const pt = svg.createSVGPoint()
   for (const p of Array.from(svg.querySelectorAll<SVGPathElement>('.hilos path'))) {
+    if (grupos && !grupos.includes(p.dataset.g || '')) continue
     let L = 0
     try {
       L = p.getTotalLength()

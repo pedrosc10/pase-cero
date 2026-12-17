@@ -22,7 +22,8 @@ test('secuencia completa', async ({ page }, info) => {
   const tiempos: Record<string, number> = {}
   let t0 = 0
   const marca = (k: string) => (tiempos[k] = Math.round((Date.now() - t0) / 100) / 10)
-  const escena = async (id: string, timeout = 30_000) => {
+  // 60 s: WebKit en Linux (sin GPU) renderiza más lento y GSAP estira los tiempos
+  const escena = async (id: string, timeout = 60_000) => {
     await page.waitForSelector(`[data-scene="${id}"]`, { timeout })
     marca(id)
   }

@@ -105,16 +105,19 @@ export const config = {
     antetitulo: 'Hoja de servicios',
     /** Un golpe por frase, al ritmo del sonido. */
     golpes: ['Estrellas Michelin.', 'Dani García.', 'Ramón Freixa.'],
-    /** El giro, tras una pausa: cambio de ritmo y guasa. */
-    giro: ['Y todavía hay un sitio en Alcalá', 'donde *nunca* has comido.'],
+    /**
+     * El giro, tras una pausa: puente hacia el momento sincero.
+     * Con *resaltado* hace un golpe de guasa (temblor + chispas); con _cursiva_ entra suave.
+     */
+    giro: ['Pero antes de la sorpresa,', 'lo _importante_.'],
   },
 
   // ── 3 · Momento sincero · El Jardín ─────────────────────────
   jardin: {
     /** Líneas antes de que se borde el emblema. */
-    lineas: ['Cinco años en Madrid.', 'Muchas estrellas.', 'Pero aquí, «casa» tiene otro nombre.'],
+    lineas: ['Casi 6 años en Madrid.', 'Muchas estrellas.', 'Pero aquí, «casa» tiene otro nombre.'],
     /** Aparece cuando el emblema termina de bordarse. */
-    bienvenida: 'Bienvenido al Jardín.',
+    bienvenida: 'Bienvenido a casa,\nEl Jardín.', // \n = salto de línea
     cierre: 'Volvéis los dos. Ya era hora.',
     alt: 'Emblema de El Jardín: cuatro casas con tejados en zigzag, dos palmeras y el nombre escrito a mano',
   },
@@ -149,7 +152,7 @@ export const config = {
     concepto: secreto('VW5hIGNvbWlkYSBlbiBWZW50YSBFbCBDYXJyaXRv'),
     fecha: 'A decidir juntos',
     /** Deja '' para ocultar la nota. */
-    nota: 'Te faltaba el otro grande. Bienvenido al Jardín, primo.',
+    nota: 'Te faltaba el otro grande. Bienvenido a El Jardín, primo.',
     sello: 'Invita Pedrito',
     direccion: 'Barrio El Cercado, 41500 Alcalá de Guadaíra (Sevilla)',
     botones: {
@@ -159,6 +162,15 @@ export const config = {
       instagram: 'Ver su Instagram',
       guardar: 'Guardar el vale',
       otraVez: 'Ver otra vez',
+    },
+    /**
+     * Retrato bajo el ticket. Se prepara con:  npm run retrato -- ruta/al/retrato.png
+     * (genera src/assets/retrato.webp). Si el archivo no está, no aparece.
+     */
+    retrato: {
+      activo: true,
+      alt: 'Retrato de Antonio y Pedrito',
+      pie: 'Primos.',
     },
     guardarAyuda: 'Mantén pulsada la imagen y elige «Guardar en Fotos»',
     cerrar: 'Cerrar',

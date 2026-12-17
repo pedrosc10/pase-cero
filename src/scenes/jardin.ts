@@ -53,9 +53,10 @@ export const jardin: Scene = {
       const relleno = svg.querySelector<SVGPathElement>('.relleno')!
       const brillo = svg.querySelector<SVGRectElement>('.brillo')!
 
-      // Las ascuas se vuelven hilo: viajan hasta el dibujo
+      // Las ascuas se vuelven hilo: viajan solo hasta las casas (lo primero que se borda),
+      // para no adelantar la silueta completa ni el nombre antes de bordarlos.
       const st = ctx.stage.getBoundingClientRect()
-      const pts = puntosTrazos(svg, reduced ? 40 : 16, reduced ? 200 : 650).map((p) => ({ x: p.x - st.left, y: p.y - st.top }))
+      const pts = puntosTrazos(svg, reduced ? 40 : 16, reduced ? 200 : 650, ['casas']).map((p) => ({ x: p.x - st.left, y: p.y - st.top }))
       fx.forge(pts, 1.8, true)
       audio.whoosh(true)
 

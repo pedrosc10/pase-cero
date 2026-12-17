@@ -753,6 +753,32 @@ body.rev-oscuro #glow {
   color: var(--tinta-2);
 }
 
+.vale-retrato {
+  flex: none;
+  width: min(100%, 360px);
+  margin: 26px 0 0;
+}
+
+.vale-retrato img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  /* se funde con el fondo carbón en los bordes */
+  -webkit-mask-image: radial-gradient(closest-side, #000 58%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 58%, transparent 100%);
+}
+
+.vale-retrato figcaption {
+  margin-top: 6px;
+  text-align: center;
+  font-style: italic;
+  font-weight: 300;
+  font-size: 22px;
+  color: var(--oro-claro);
+}
+
 .vale-acc {
   width: min(100%, 360px);
   display: flex;
